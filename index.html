@@ -1,0 +1,54 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Quickdraw · Reaction Time</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f6ee;color:#191915;font:16px Arial,sans-serif}main{width:min(1040px,92%);margin:auto}header,footer,section{display:flex;align-items:center;justify-content:space-between}header{height:90px}strong{font:bold italic 27px Arial;letter-spacing:-1.5px}strong:before{content:"";display:inline-block;width:28px;height:20px;background:repeating-linear-gradient(90deg,#ff5927 0 7px,transparent 7px 10px);transform:skew(-24deg);margin-right:9px}button{cursor:pointer;color:inherit;background:none;border:none;font:bold 15px Arial}header button{border:1.6px solid;border-radius:30px;padding:10px 17px}#pad{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:clamp(420px,58vh,620px);background:#ff713d;border:2px solid;border-radius:24px;box-shadow:0 5px;touch-action:manipulation;user-select:none}#pad.wait{background:#ff5154}#pad.go{background:#53e58a}svg{width:210px;height:143px;overflow:visible}h1{font-size:clamp(38px,7vw,86px);letter-spacing:-.075em;margin:14px 0 10px;line-height:1}#sub{font:500 clamp(16px,2vw,20px)/1.4 Arial;max-width:90%}#action{background:#191915;color:white;padding:16px 28px;border-radius:40px;margin-top:29px;font-size:17px}#pad:hover #action{transform:translateY(-2px)}.wait #action,.go #action{visibility:hidden}section{margin:30px 0 16px;border:2px solid;border-radius:18px;padding:24px 0;background:#fffdf6}article{flex:1;text-align:center}article+article{border-left:1px solid #d4d1c7}small{font:bold 12px monospace;letter-spacing:1.4px;text-transform:uppercase}b{display:block;font-size:32px;letter-spacing:-1px;margin-top:8px}em{font:16px Arial;color:#69685e}footer{font-size:14px;color:#605f56}kbd{border:1px solid #bbb9ae;border-bottom-width:2px;border-radius:5px;padding:3px 7px}dialog{background:#fffdf6;color:inherit;border:2px solid;border-radius:18px;padding:25px;width:min(400px,90%);line-height:1.6}dialog::backdrop{background:#0006}dialog button{float:right;font-size:24px}h2{margin:0}ol{padding-left:21px}li{margin:12px 0}
+@media(max-width:600px){header{height:74px}strong{font-size:22px}header button{font-size:13px;padding:8px 12px}small{font-size:10px;letter-spacing:1px}b{font-size:24px}section{padding:18px 0}footer span{font-size:0}footer span:before{content:'Tap the panel to play';font-size:14px}svg{width:172px}}
+</style>
+<main><header><strong>Quickdraw</strong><button id=help>How to play</button></header>
+<button id=pad aria-live=polite>
+<svg viewBox="0 0 210 145" aria-hidden=true stroke="#191915" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="#fffdf6">
+<path d="M17 59h42M0 79h43M29 99h24M36 39h36M11 99h3"/>
+<g transform="rotate(12 126 82)">
+<path d="M119 28V12h14v16M111 4h30v11h-30zM165 41l12-13 9 9-13 13"/>
+<circle cx="122" cy="86" r="56" fill="#191915"/><circle cx="126" cy="81" r="56"/><circle cx="126" cy="81" r="46" stroke-width="3"/>
+<path d="M126 36v7M126 119v7M81 81h6M165 81h6"/>
+<g fill="#191915"><ellipse cx="119" cy="72" rx="3" ry="10"/><ellipse cx="141" cy="72" rx="3" ry="10"/></g>
+<path d="M109 92q19 25 40-1" fill="none"/></g></svg>
+<h1 id=titleText>Reaction Time</h1><span id=sub>Click as fast as you can when the panel turns green.</span><span id=action>Click to start　→</span></button>
+<section><article><small>Rounds</small><b id=count>0 / 5</b></article><article><small>Average</small><b><span id=avg>—</span> <em>ms</em></b></article><article><small>Fastest</small><b><span id=best>—</span> <em>ms</em></b></article></section>
+<footer><span>You can also press <kbd>Space</kbd> to play</span><button id=reset>↻　Reset</button><a href="index.html" download="Quickdraw.html" style="color:inherit">Save offline</a></footer></main>
+<dialog id=rules><button aria-label=Close onclick="rules.close()">×</button><h2>How to play</h2><ol><li>Click or tap the panel, or press Space to start.</li><li>Wait for green, then respond immediately. An early press means you retry that round.</li><li>Complete five rounds to see your average and fastest time. Lower is better.</li></ol>Screen and input delays can affect your score.</dialog>
+<script>
+let state='idle',scores=[],timer,frame,start
+const initial=[titleText.textContent,sub.textContent,action.textContent]
+function show(s,t,d,a=''){
+ clearTimeout(timer);cancelAnimationFrame(frame)
+ pad.className=state=s;titleText.textContent=t;sub.textContent=d;action.textContent=a
+}
+function stats(){
+ count.textContent=scores.length+' / 5'
+ avg.textContent=scores.length?Math.round(scores.reduce((a,b)=>a+b)/scores.length):'—'
+ best.textContent=scores.length?Math.min(...scores):'—'
+}
+function play(){
+ const now=performance.now()
+ if(state==='wait')return show('early','Too soon!','Wait for green before responding.','Retry round　→')
+ if(state==='go'){
+ let ms=Math.round(now-start);scores.push(ms);stats()
+ if(scores.length===5)return show('done',avg.textContent+' ms','Five-round average · Last round '+ms+' ms','Play again　→')
+ return show('result',ms+' ms','Round '+scores.length+' of 5 complete','Next round　→')
+ }
+ if(state==='done'){scores=[];stats()}
+ show('wait','Wait for green…','Round '+(scores.length+1)+' of 5')
+ timer=setTimeout(()=>frame=requestAnimationFrame(()=>{show('go','Click!','Respond now');start=performance.now()}),1500+Math.random()*3500)
+}
+pad.onpointerdown=e=>{if(e.isPrimary&&e.button===0){e.preventDefault();pad.focus({preventScroll:true});play()}}
+pad.onclick=e=>{if(!e.detail)play()}
+document.onkeyup=e=>{if(e.code==="Space"&&document.activeElement===pad)e.preventDefault()}
+document.onkeydown=e=>{if(e.code==='Space'&&!rules.open&&![help,reset].includes(document.activeElement)){e.preventDefault();if(!e.repeat)play()}}
+function pause(){if(['go','wait'].includes(state))show('paused','Paused','Your completed rounds are saved.','Retry round　→')}
+window.onblur=pause
+document.onvisibilitychange=()=>{if(document.hidden)pause()}
+help.onclick=()=>{pause();rules.showModal()}
+rules.onclose=()=>pad.focus()
+reset.onclick=()=>{scores=[];stats();show('idle',...initial);pad.focus()}
+</script></html>
